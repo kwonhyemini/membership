@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>여유 풀 가산 시뮬레이터</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans KR', sans-serif;
+  background: #fff;
+  color: #1a1a1a;
+  padding: 2rem;
+  max-width: 980px;
+  margin: 0 auto;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+h1 { font-size: 20px; font-weight: 600; margin-bottom: 4px; }
+.subtitle { font-size: 13px; color: #888; margin-bottom: 28px; }
+
+.section-label {
+  font-size: 11px;
+  color: #aaa;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  margin-bottom: 10px;
+  margin-top: 28px;
+}
+
+/* Cards */
+.cards4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 6px; }
+.cards3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 6px; }
+.card {
+  background: #f5f5f3;
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+.card.accent  { background: #EEF2FF; }
+.card.warn    { background: #FEF3F2; }
+.card.green   { background: #F0FDF4; }
+.card.yellow  { background: #FFFBEB; }
+.card.purple  { background: #F5F3FF; }
+.card-label { font-size: 11px; color: #999; margin-bottom: 6px; }
+.card-value { font-size: 22px; font-weight: 600; color: #1a1a1a; }
+.card.accent  .card-value { color: #4338CA; }
+.card.warn    .card-value { color: #DC2626; }
+.card.green   .card-value { color: #15803D; }
+.card.yellow  .card-value { color: #B45309; }
+.card.purple  .card-value { color: #7C3AED; }
+.card-sub { font-size: 11px; color: #bbb; margin-top: 4px; }
+.card.accent  .card-sub { color: #A5B4FC; }
+.card.warn    .card-sub { color: #FCA5A5; }
+.card.green   .card-sub { color: #86EFAC; }
+.card.yellow  .card-sub { color: #FDE68A; }
+.card.purple  .card-sub { color: #C4B5FD; }
+
+/* Controls */
+.controls-outer {
+  background: #f9f9f8;
+  border-radius: 12px;
+  padding: 20px 24px;
+  margin-bottom: 4px;
+}
+.controls-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px 32px; }
+.ctrl { display: flex; flex-direction: column; gap: 6px; }
+.ctrl-top { display: flex; justify-content: space-between; align-items: baseline; }
+.ctrl-name { font-size: 13px; font-weight: 500; color: #444; }
+.ctrl-val  { font-size: 13px; font-weight: 700; }
+.ctrl-val.blue   { color: #4338CA; }
+.ctrl-val.green  { color: #15803D; }
+.ctrl-val.purple { color: #7C3AED; }
+input[type="range"] { width: 100%; height: 4px; cursor: pointer; }
+.ctrl-hint { font-size: 11px; color: #c0c0c0; }
+.membership-sum { font-size: 12px; margin-top: 8px; padding: 8px 12px; border-radius: 8px; background: #f0f0ee; color: #666; }
+.membership-sum.warn { background: #FEF3F2; color: #DC2626; }
+.membership-sum .bar { display: inline-block; height: 8px; border-radius: 3px; vertical-align: middle; margin-right: 6px; }
+
+/* Alert */
+.alert {
+  border-radius: 10px;
+  padding: 14px 16px;
+  font-size: 13px;
+  line-height: 1.7;
+  margin-bottom: 4px;
+}
+.alert-info { background: #EEF2FF; color: #1e1b4b; border-left: 3px solid #4338CA; }
+.alert-good { background: #F0FDF4; color: #14532D; border-left: 3px solid #15803D; }
+.alert-warn { background: #FEF3F2; color: #7F1D1D; border-left: 3px solid #DC2626; }
+.alert strong { font-weight: 700; }
+
+/* Charts */
+.chart-wrap { position: relative; width: 100%; height: 300px; margin-bottom: 4px; }
+.chart-wrap-sm { position: relative; width: 100%; height: 200px; margin-bottom: 4px; }
+
+/* Tabs */
+.tab-row { display: flex; gap: 6px; margin-bottom: 12px; align-items: center; }
+.tab-row .tab-label { font-size: 12px; color: #aaa; margin-right: 4px; }
+.tab {
+  padding: 5px 14px;
+  border-radius: 6px;
+  border: 1px solid #e0e0e0;
+  background: #fff;
+  font-size: 12px; font-weight: 500;
+  cursor: pointer; color: #666;
+  transition: all 0.15s;
+}
+.tab:hover { border-color: #4338CA; color: #4338CA; }
+.tab.active { background: #4338CA; color: #fff; border-color: #4338CA; }
+.tab.t-basic.active { background: #7C3AED; border-color: #7C3AED; }
+.tab.t-premium.active { background: #DC2626; border-color: #DC2626; }
+
+/* Divider */
+hr { border: none; border-top: 1px solid #f0f0f0; margin: 24px 0; }
+
+/* Table */
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+th {
+  text-align: right; font-size: 11px; font-weight: 500; color: #999;
+  padding: 8px 10px; border-bottom: 1px solid #e8e8e8; white-space: nowrap;
+}
+th:first-child { text-align: left; }
+td {
+  padding: 8px 10px; border-bottom: 1px solid #f3f3f3;
+  text-align: right; color: #555; white-space: nowrap;
+}
+td:first-child { text-align: left; font-weight: 600; color: #444; }
+tr:last-child td { border-bottom: none; }
+.td-plus { color: #15803D; font-weight: 600; }
+.td-grow { color: #4338CA; font-weight: 700; }
+
+/* Notice */
+.notice {
+  font-size: 11px; color: #c0c0c0;
+  padding: 10px 14px; background: #fafafa;
+  border-radius: 8px; line-height: 1.8; margin-top: 12px;
+}
+.notice strong { color: #aaa; }
+
+/* Policy box */
+.policy-box {
+  background: #f5f5f3;
+  border-radius: 10px;
+  padding: 14px 18px;
+  font-size: 12.5px;
+  line-height: 1.9;
+  color: #555;
+  margin-bottom: 4px;
+}
+.policy-box .formula {
+  display: inline-block;
+  background: #fff;
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+  padding: 4px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #4338CA;
+  margin: 4px 0;
+}
+.pill {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 4px;
+  margin-right: 4px;
+}
+.pill-normal  { background: #f0f0ee; color: #555; }
+.pill-basic   { background: #F5F3FF; color: #7C3AED; }
+.pill-premium { background: #FEF3F2; color: #DC2626; }
+
+/* Tier indicator */
+.tier-normal  { color: #555; }
+.tier-basic   { color: #7C3AED; font-weight: 600; }
+.tier-premium { color: #DC2626; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<h1>여유 풀 가산 시뮬레이터</h1>
+<p class="subtitle">멤버십 활동 보상 부스팅 정책 · 미사용 Pool B 이월 → 다음 달 일일 풀 가산 효과 분석</p>
+
+<!-- Policy summary -->
+<div class="section-label">정책 요약</div>
+<div class="policy-box">
+  <strong>구조</strong>: 활동 보상 풀을 <strong>전체 풀 50% (Pool A)</strong> + <strong>멤버십 풀 50% (Pool B)</strong> 로 분리<br>
+  <span class="pill pill-normal">일반</span> Pool A만 수령 (1×) &nbsp;
+  <span class="pill pill-basic">베이직</span> Pool A + 20% 추가 (1.2×) &nbsp;
+  <span class="pill pill-premium">프리미엄</span> Pool A + 100% 추가 (2×)<br>
+  <strong>여유 풀 활용</strong>: 활동하는 멤버십 회원 비율이 낮을수록 Pool B에 잔여분 발생 →
+  <div class="formula">다음 달 일일 보상 풀 = 기본 보상 풀 + (전월 남는 총 보상 풀 ÷ 해당 월 일수)</div>
+</div>
+
+<!-- Baseline cards -->
+<div class="section-label">현재 기준값</div>
+<div class="cards4">
+  <div class="card">
+    <div class="card-label">기본 일일 활동 보상 풀</div>
+    <div class="card-value">199.9만 B</div>
+    <div class="card-sub">1,999,999 베리/일</div>
+  </div>
+  <div class="card">
+    <div class="card-label">Pool A (전체 풀)</div>
+    <div class="card-value">100만 B</div>
+    <div class="card-sub">999,999 B · 50% 배분</div>
+  </div>
+  <div class="card accent">
+    <div class="card-label">Pool B (멤버십 풀)</div>
+    <div class="card-value">100만 B</div>
+    <div class="card-sub">1,000,000 B · 50% 배분</div>
+  </div>
+  <div class="card">
+    <div class="card-label">활동 건수 (기준일)</div>
+    <div class="card-value">7,671건</div>
+    <div class="card-sub">2026-03-24 기준</div>
+  </div>
+</div>
+
+<!-- Controls -->
+<div class="section-label">시뮬레이션 변수 설정</div>
+<div class="controls-outer">
+  <div class="controls-grid">
+    <div class="ctrl">
+      <div class="ctrl-top">
+        <span class="ctrl-name">베이직 멤버십 비율</span>
+        <span class="ctrl-val blue" id="lbl-basic">20%</span>
+      </div>
+      <input type="range" id="sl-basic" min="0" max="100" value="20" step="5"
+             style="accent-color:#4338CA" oninput="onSlide()">
+      <span class="ctrl-hint">활동 유저 중 베이직 플랜 멤버 비율</span>
+    </div>
+    <div class="ctrl">
+      <div class="ctrl-top">
+        <span class="ctrl-name">프리미엄 멤버십 비율</span>
+        <span class="ctrl-val purple" id="lbl-premium">10%</span>
+      </div>
+      <input type="range" id="sl-premium" min="0" max="100" value="10" step="5"
+             style="accent-color:#7C3AED" oninput="onSlide()">
+      <span class="ctrl-hint">활동 유저 중 프리미엄 플랜 멤버 비율</span>
+    </div>
+    <div class="ctrl">
+      <div class="ctrl-top">
+        <span class="ctrl-name">시뮬레이션 기간</span>
+        <span class="ctrl-val" id="lbl-months" style="color:#555">12개월</span>
+      </div>
+      <input type="range" id="sl-months" min="3" max="24" value="12" step="1"
+             style="accent-color:#666" oninput="onSlide()">
+      <span class="ctrl-hint">2026년 4월 기준, 최대 24개월</span>
+    </div>
+  </div>
+  <div class="membership-sum" id="mem-sum">
+    <span class="bar" id="sum-bar-basic" style="width:60px;background:#4338CA;"></span>
+    <span class="bar" id="sum-bar-premium" style="width:30px;background:#7C3AED;"></span>
+    멤버십 합계: <strong id="mem-total">30%</strong> &nbsp;·&nbsp; 일반 회원: <strong id="mem-normal">70%</strong> &nbsp;·&nbsp; Pool B 여유율: <strong id="surplus-rate">86%</strong>
+  </div>
+</div>
+
+<!-- Result cards -->
+<div class="section-label">시뮬레이션 결과</div>
+<div class="cards4">
+  <div class="card green">
+    <div class="card-label">월 여유 풀 (4월 기준)</div>
+    <div class="card-value" id="res-monthly-surplus">–</div>
+    <div class="card-sub" id="res-monthly-surplus-sub">–</div>
+  </div>
+  <div class="card accent">
+    <div class="card-label">5월 일일 풀 가산</div>
+    <div class="card-value" id="res-may-add">–</div>
+    <div class="card-sub" id="res-may-add-sub">–</div>
+  </div>
+  <div class="card yellow">
+    <div class="card-label" id="res-final-month-label">12개월 후 일일 풀</div>
+    <div class="card-value" id="res-final-pool">–</div>
+    <div class="card-sub" id="res-final-pool-sub">–</div>
+  </div>
+  <div class="card purple">
+    <div class="card-label" id="res-total-label">누적 총 이월량</div>
+    <div class="card-value" id="res-total-carryover">–</div>
+    <div class="card-sub" id="res-total-carryover-sub">–</div>
+  </div>
+</div>
+
+<!-- Alert -->
+<div id="alert-box" class="alert alert-info" style="margin-top:6px;">계산 중...</div>
+
+<hr>
+
+<!-- Chart 1: Daily pool growth -->
+<div class="section-label">월별 일일 보상 풀 변화</div>
+<div class="chart-wrap"><canvas id="chart-pool"></canvas></div>
+
+<!-- Chart 2: Monthly surplus -->
+<div class="section-label">월별 여유 풀 발생량 (이월 총량)</div>
+<div class="chart-wrap-sm"><canvas id="chart-surplus"></canvas></div>
+
+<hr>
+
+<!-- Chart 3: Tier rewards -->
+<div class="section-label">대표 활동 보상 변화</div>
+<div class="tab-row">
+  <span class="tab-label">멤버십:</span>
+  <button class="tab active"    id="tab-normal"  onclick="setMemberTab('normal')">일반</button>
+  <button class="tab t-basic"   id="tab-basic"   onclick="setMemberTab('basic')">베이직</button>
+  <button class="tab t-premium" id="tab-premium" onclick="setMemberTab('premium')">프리미엄</button>
+</div>
+<div class="chart-wrap"><canvas id="chart-tiers"></canvas></div>
+
+<hr>
+
+<!-- Detail table -->
+<div class="section-label">월별 상세 내역</div>
+<div style="overflow-x:auto;">
+<table>
+  <thead>
+    <tr>
+      <th>월</th>
+      <th>일일 풀 (B)</th>
+      <th>가산분/일</th>
+      <th>Pool B 미사용/일</th>
+      <th>이월 총량</th>
+      <th>전문가답변상위<br><span style="font-size:9px;font-weight:400;color:#bbb">일반/베이직/프리미엄</span></th>
+      <th>일반답변상위<br><span style="font-size:9px;font-weight:400;color:#bbb">일반/베이직/프리미엄</span></th>
+      <th>일반질문상위<br><span style="font-size:9px;font-weight:400;color:#bbb">일반/베이직/프리미엄</span></th>
+    </tr>
+  </thead>
+  <tbody id="tbl-body"></tbody>
+</table>
+</div>
+
+<div class="notice">
+  <strong>계산 전제</strong><br>
+  · 기본 일일 활동 보상 풀 1,999,999 B를 Pool A (50%) / Pool B (50%)로 동일하게 분리<br>
+  · 각 유저의 Pool A 보상 = (활동 점수 / 총 점수) × Pool A; 활동 점수 분포는 기존과 동일하다고 가정<br>
+  · Pool B 지출 = Pool A × (베이직 비율 × 0.2 + 프리미엄 비율 × 1.0), Pool B 초과 불가<br>
+  · 여유 풀 = Pool B − Pool B 지출; 전월 합산 후 당월 일수로 나눠 다음 달 일일 풀에 가산<br>
+  · 활동 건수는 고정 (7,671건/일); 대표 보상은 현재 데이터 기반 티어 보상에 비례 적용<br>
+  · 시작 월: 2026년 4월; 일수: 30·31·30·31·31·30·31·30·31·31·28·31 (4월~3월)
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-annotation/3.0.1/chartjs-plugin-annotation.min.js"></script>
+<script>
+
+// ── Constants ──────────────────────────────────────────────────
+const BASE_POOL = 1999999;
+
+// Month sequence starting Apr 2026
+const MONTH_NAMES_SHORT = [
+  '4월', '5월', '6월', '7월', '8월', '9월', '10월', '11월', '12월',
+  '1월', '2월', '3월',
+  '4월', '5월', '6월', '7월', '8월', '9월', '10월', '11월', '12월',
+  '1월', '2월', '3월'
+];
+const MONTH_NAMES_LONG = [
+  '2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09',
+  '2026-10', '2026-11', '2026-12', '2027-01', '2027-02', '2027-03',
+  '2027-04', '2027-05', '2027-06', '2027-07', '2027-08', '2027-09',
+  '2027-10', '2027-11', '2027-12', '2028-01', '2028-02', '2028-03'
+];
+const MONTH_DAYS = [
+  30, 31, 30, 31, 31, 30, 31, 30, 31, 31, 28, 31,  // 2026-04 ~ 2027-03
+  30, 31, 30, 31, 31, 30, 31, 30, 31, 31, 28, 31   // 2027-04 ~ 2028-03
+];
+
+// Representative tier rewards at full BASE_POOL
+const TIERS = [
+  { label: '전문가 답변 상위', r: 308.6, color: '#E24B4A' },
+  { label: '전문가 답변 하위', r: 120.1, color: '#E9967A' },
+  { label: '일반 답변 상위',   r: 68.2,  color: '#378ADD' },
+  { label: '일반 질문 상위',   r: 35.8,  color: '#1D9E75' },
+  { label: '일반 질문 하위',   r: 8.1,   color: '#CCC'    },
+];
+
+// ── State ──────────────────────────────────────────────────────
+let activeTab = 'normal';
+let charts = {};
+
+// ── Core simulation ────────────────────────────────────────────
+function simulate() {
+  const basic_r   = parseFloat(document.getElementById('sl-basic').value)   / 100;
+  const premium_r = parseFloat(document.getElementById('sl-premium').value) / 100;
+  const num_months = parseInt(document.getElementById('sl-months').value);
+
+  // Pool B usage factor: fraction of Pool A needed from Pool B per user-weighted activity
+  const pool_b_use = Math.min(1, 0.2 * basic_r + premium_r);
+  // Surplus factor: fraction of Pool B that remains unused
+  const sf = Math.max(0, 1 - pool_b_use);
+
+  const results = [];
+  let prev_surplus = 0;   // previous month's total surplus (begins at 0)
+
+  for (let i = 0; i < num_months; i++) {
+    const days = MONTH_DAYS[i];
+
+    // Daily pool = base + (previous month's total surplus / this month's days)
+    const carryover_daily = i === 0 ? 0 : prev_surplus / days;
+    const daily_pool = BASE_POOL + carryover_daily;
+
+    const pool_a = daily_pool * 0.5;
+    const pool_b = daily_pool * 0.5;
+
+    // Pool B: how much is paid out vs unused
+    const pool_b_paid_daily   = pool_a * pool_b_use;  // capped by min(1,...) above
+    const pool_b_unused_daily = pool_b - pool_b_paid_daily;  // = pool_b * sf
+
+    // Monthly total surplus = daily unused × days in this month
+    const monthly_surplus = pool_b_unused_daily * days;
+
+    // Scale vs base full-pool rewards
+    // With 50/50 split: Pool A per-score reward = (score/total) × pool_a
+    // vs old full pool: (score/total) × BASE_POOL
+    // Tier reward scale factor for non-member = pool_a / (BASE_POOL × 0.5) = daily_pool / BASE_POOL
+    const pool_scale = daily_pool / BASE_POOL;
+
+    // Multipliers per membership type (vs BASE_POOL single-pool era)
+    const mult_normal  = pool_scale * 0.5;       // Pool A only
+    const mult_basic   = pool_scale * 0.5 * 1.2; // Pool A × 1.2
+    const mult_premium = pool_scale * 0.5 * 2.0; // Pool A × 2
+
+    results.push({
+      i, days,
+      name_short: MONTH_NAMES_SHORT[i],
+      name_long:  MONTH_NAMES_LONG[i],
+      daily_pool,
+      pool_a, pool_b,
+      pool_b_paid_daily,
+      pool_b_unused_daily,
+      monthly_surplus,
+      carryover_daily,
+      pool_scale,
+      mult_normal, mult_basic, mult_premium,
+    });
+
+    prev_surplus = monthly_surplus;
+  }
+
+  return results;
+}
+
+// ── UI update ──────────────────────────────────────────────────
+function fmt(n)    { return Math.round(n).toLocaleString(); }
+function fmtB(n)   { return Math.round(n).toLocaleString() + ' B'; }
+function fmtK(n)   { return (n / 1000).toFixed(1) + '만 B'; }
+function fmtPct(n) { return (n * 100).toFixed(1) + '%'; }
+function fmtR(n)   { return n.toFixed(1) + ' B'; }
+
+function onSlide() {
+  const b = parseInt(document.getElementById('sl-basic').value);
+  const p = parseInt(document.getElementById('sl-premium').value);
+  const m = parseInt(document.getElementById('sl-months').value);
+
+  document.getElementById('lbl-basic').textContent   = b + '%';
+  document.getElementById('lbl-premium').textContent = p + '%';
+  document.getElementById('lbl-months').textContent  = m + '개월';
+
+  // Membership sum display
+  const total = b + p;
+  const sumEl = document.getElementById('mem-sum');
+  const isOver = total > 100;
+  sumEl.className = 'membership-sum' + (isOver ? ' warn' : '');
+
+  document.getElementById('sum-bar-basic').style.width   = Math.min(b, 100) * 1.5 + 'px';
+  document.getElementById('sum-bar-premium').style.width = Math.min(p, 100) * 1.5 + 'px';
+
+  const pool_b_use = Math.min(1, 0.2 * b/100 + p/100);
+  const sf = Math.max(0, 1 - pool_b_use);
+
+  document.getElementById('mem-total').textContent    = total + '%';
+  document.getElementById('mem-normal').textContent   = Math.max(0, 100 - total) + '%';
+  document.getElementById('surplus-rate').textContent = (sf * 100).toFixed(0) + '%';
+
+  if (isOver) {
+    document.getElementById('alert-box').className   = 'alert alert-warn';
+    document.getElementById('alert-box').innerHTML   = '⚠️ 베이직 + 프리미엄 합계가 <strong>100%</strong>를 초과했습니다. 유효한 범위(합계 ≤ 100%)로 조정해 주세요.';
+    return;
+  }
+
+  runAndDraw();
+}
+
+function setMemberTab(tab) {
+  activeTab = tab;
+  document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  const data = simulate();
+  drawTierChart(data);
+}
+
+function runAndDraw() {
+  const data = simulate();
+
+  updateCards(data);
+  updateAlert(data);
+  drawPoolChart(data);
+  drawSurplusChart(data);
+  drawTierChart(data);
+  updateTable(data);
+}
+
+// ── Cards ──────────────────────────────────────────────────────
+function updateCards(data) {
+  const n = data.length;
+  const d0 = data[0];
+  const dLast = data[n - 1];
+  const totalCarryover = data.reduce((sum, d) => sum + d.monthly_surplus, 0);
+
+  // Monthly surplus (month 1 = April)
+  const ms = d0.monthly_surplus;
+  document.getElementById('res-monthly-surplus').textContent =
+    ms >= 1e6 ? (ms/1e6).toFixed(2) + '만 B' : fmt(ms) + ' B';
+  document.getElementById('res-monthly-surplus-sub').textContent =
+    '= ' + fmtB(d0.pool_b_unused_daily) + '/일 × ' + d0.days + '일';
+
+  // May add (month 2)
+  const mayAdd = n >= 2 ? data[1].carryover_daily : 0;
+  document.getElementById('res-may-add').textContent = fmtR(mayAdd) + '/일';
+  document.getElementById('res-may-add-sub').textContent =
+    n >= 2 ? '일일 풀 → ' + fmt(data[1].daily_pool) + ' B' : '–';
+
+  // Final month
+  document.getElementById('res-final-month-label').textContent = n + '개월 후 일일 풀';
+  document.getElementById('res-final-pool').textContent = fmt(Math.round(dLast.daily_pool / 100) * 100) + ' B';
+  const pctIncrease = ((dLast.daily_pool - BASE_POOL) / BASE_POOL * 100);
+  document.getElementById('res-final-pool-sub').textContent =
+    pctIncrease > 0 ? '+' + pctIncrease.toFixed(1) + '% vs 기본 풀' : '기본 풀과 동일';
+
+  // Total carryover
+  document.getElementById('res-total-label').textContent = n + '개월 누적 이월 총량';
+  document.getElementById('res-total-carryover').textContent =
+    totalCarryover >= 1e7 ? (totalCarryover / 1e6).toFixed(1) + '만 B'
+    : totalCarryover >= 1e4 ? fmt(Math.round(totalCarryover)) + ' B'
+    : fmtR(totalCarryover);
+  document.getElementById('res-total-carryover-sub').textContent =
+    '일 평균 여유 ' + fmt(Math.round(data.reduce((s,d) => s + d.pool_b_unused_daily, 0) / n)) + ' B/일';
+}
+
+// ── Alert ──────────────────────────────────────────────────────
+function updateAlert(data) {
+  const b = parseInt(document.getElementById('sl-basic').value);
+  const p = parseInt(document.getElementById('sl-premium').value);
+  const n = data.length;
+  const sf = data[0].pool_b_unused_daily / data[0].pool_b;
+  const finalIncrease = (data[n-1].daily_pool - BASE_POOL) / BASE_POOL * 100;
+  const totalCarryover = data.reduce((sum, d) => sum + d.monthly_surplus, 0);
+  const alertEl = document.getElementById('alert-box');
+
+  if (sf < 0.01) {
+    alertEl.className = 'alert alert-warn';
+    alertEl.innerHTML = `⚠️ 멤버십 비율(<strong>베이직 ${b}% + 프리미엄 ${p}%</strong>)이 높아 Pool B가 거의 모두 소진됩니다.
+      여유 풀이 <strong>약 0 B</strong>로 다음 달 가산 효과가 없습니다.`;
+    return;
+  }
+
+  let msg = '';
+  if (sf > 0.7) {
+    alertEl.className = 'alert alert-info';
+    msg = `현재 설정(베이직 <strong>${b}%</strong> + 프리미엄 <strong>${p}%</strong>)에서는 Pool B의 <strong>${(sf*100).toFixed(0)}%</strong>가 매일 미사용 상태입니다. `;
+    msg += `${n}개월 간 총 <strong>${fmt(Math.round(totalCarryover))} B</strong>가 이월되며, `;
+    msg += `최종 일일 풀은 기본 대비 <strong>+${finalIncrease.toFixed(1)}%</strong> 증가합니다. `;
+    msg += `멤버십 가입 확대 시 여유 풀이 줄어 가산 효과는 감소합니다.`;
+  } else {
+    alertEl.className = 'alert alert-good';
+    msg = `베이직 <strong>${b}%</strong> + 프리미엄 <strong>${p}%</strong> 구성에서 Pool B의 <strong>${(sf*100).toFixed(0)}%</strong>가 매월 이월됩니다. `;
+    msg += `${n}개월 후 일일 풀은 <strong>+${finalIncrease.toFixed(1)}%</strong> 증가, `;
+    msg += `비멤버 유저도 더 많은 보상을 받을 수 있습니다.`;
+  }
+  alertEl.innerHTML = msg;
+}
+
+// ── Charts ─────────────────────────────────────────────────────
+function drawPoolChart(data) {
+  if (charts.pool) charts.pool.destroy();
+  const ctx = document.getElementById('chart-pool').getContext('2d');
+
+  const labels   = data.map(d => d.name_short);
+  const pools    = data.map(d => Math.round(d.daily_pool));
+  const poolA    = data.map(d => Math.round(d.pool_a));
+  const base     = data.map(() => BASE_POOL);
+  const adds     = data.map(d => Math.round(d.carryover_daily));
+
+  charts.pool = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: '일일 보상 풀 (가산 포함)',
+          data: pools,
+          borderColor: '#4338CA',
+          backgroundColor: 'rgba(67,56,202,0.08)',
+          borderWidth: 2.5,
+          pointRadius: 3,
+          fill: false,
+          tension: 0.3,
+          yAxisID: 'y',
+        },
+        {
+          label: '기본 풀 (1,999,999 기준선)',
+          data: base,
+          borderColor: '#DDD',
+          borderWidth: 1.5,
+          borderDash: [5, 4],
+          pointRadius: 0,
+          fill: false,
+          yAxisID: 'y',
+        },
+        {
+          label: '가산분/일 (여유 풀 이월)',
+          data: adds,
+          borderColor: '#15803D',
+          backgroundColor: 'rgba(21,128,61,0.15)',
+          borderWidth: 2,
+          pointRadius: 3,
+          fill: true,
+          tension: 0.3,
+          yAxisID: 'y2',
+        },
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: {
+          display: true, position: 'bottom',
+          labels: { font: { size: 11 }, boxWidth: 14, padding: 12 }
+        },
+        tooltip: {
+          callbacks: {
+            label: c => {
+              if (c.datasetIndex === 2)
+                return ` ${c.dataset.label}: +${c.parsed.y.toLocaleString()} B`;
+              return ` ${c.dataset.label}: ${c.parsed.y.toLocaleString()} B`;
+            }
+          }
+        }
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+        y: {
+          grid: { color: 'rgba(0,0,0,0.04)' },
+          ticks: { font: { size: 11 }, callback: v => (v/1e6).toFixed(2) + '만' },
+          title: { display: true, text: '일일 풀 (베리)', font: { size: 11 }, color: '#ccc' }
+        },
+        y2: {
+          position: 'right',
+          grid: { display: false },
+          ticks: { font: { size: 11 }, callback: v => v.toLocaleString() + 'B' },
+          title: { display: true, text: '가산분/일 (베리)', font: { size: 11 }, color: '#15803D' }
+        }
+      }
+    }
+  });
+}
+
+function drawSurplusChart(data) {
+  if (charts.surplus) charts.surplus.destroy();
+  const ctx = document.getElementById('chart-surplus').getContext('2d');
+
+  const labels   = data.map(d => d.name_short);
+  const surpluses = data.map(d => Math.round(d.monthly_surplus));
+  const maxS = Math.max(...surpluses, 1);
+
+  // Color gradient by amount
+  const colors = surpluses.map(s => {
+    const ratio = s / maxS;
+    return `rgba(67,56,202,${0.3 + ratio * 0.6})`;
+  });
+
+  charts.surplus = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        label: '월 여유 풀 (이월 총량)',
+        data: surpluses,
+        backgroundColor: colors,
+        borderRadius: 4,
+        borderSkipped: false,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: c => ` 이월량: ${c.parsed.y.toLocaleString()} B`
+          }
+        }
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+        y: {
+          grid: { color: 'rgba(0,0,0,0.04)' },
+          ticks: {
+            font: { size: 11 },
+            callback: v => v >= 1e6 ? (v/1e6).toFixed(1) + '만' : v.toLocaleString()
+          },
+          title: { display: true, text: '이월 총량 (베리)', font: { size: 11 }, color: '#ccc' }
+        }
+      }
+    }
+  });
+}
+
+function drawTierChart(data) {
+  if (charts.tiers) charts.tiers.destroy();
+  const ctx = document.getElementById('chart-tiers').getContext('2d');
+
+  const labels = data.map(d => d.name_short);
+  const multKey = activeTab === 'normal' ? 'mult_normal'
+                : activeTab === 'basic'  ? 'mult_basic'
+                :                          'mult_premium';
+  const tabLabel = activeTab === 'normal' ? '일반' : activeTab === 'basic' ? '베이직' : '프리미엄';
+  const lineColor = activeTab === 'normal' ? null
+                  : activeTab === 'basic'  ? '#7C3AED' : '#DC2626';
+
+  const datasets = TIERS.map(tier => ({
+    label: tier.label + ` (${tabLabel})`,
+    data: data.map(d => +(tier.r * d[multKey]).toFixed(2)),
+    borderColor: lineColor || tier.color,
+    borderWidth: 2,
+    pointRadius: 3,
+    fill: false,
+    tension: 0.3,
+    borderDash: tier.label.includes('하위') ? [4, 3] : [],
+  }));
+
+  // Add baseline (before membership system) for the same tier
+  const baseMultRef = 1.0;  // original full-pool rewards
+  TIERS.slice(0, 1).forEach(tier => {
+    datasets.unshift({
+      label: tier.label + ' (멤버십 도입 전 기준선)',
+      data: data.map(() => +(tier.r * baseMultRef).toFixed(2)),
+      borderColor: 'rgba(0,0,0,0.12)',
+      borderWidth: 1,
+      pointRadius: 0,
+      fill: false,
+      borderDash: [5, 4],
+    });
+  });
+
+  charts.tiers = new Chart(ctx, {
+    type: 'line',
+    data: { labels, datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: {
+          display: true, position: 'bottom',
+          labels: { font: { size: 11 }, boxWidth: 14, padding: 12 }
+        },
+        tooltip: {
+          callbacks: {
+            label: c => ` ${c.dataset.label}: ${c.parsed.y.toFixed(1)} B`
+          }
+        }
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+        y: {
+          grid: { color: 'rgba(0,0,0,0.04)' },
+          ticks: { font: { size: 11 }, callback: v => v + ' B' },
+          title: { display: true, text: '1회 활동 보상 (베리)', font: { size: 11 }, color: '#ccc' }
+        }
+      }
+    }
+  });
+}
+
+// ── Table ──────────────────────────────────────────────────────
+function updateTable(data) {
+  const tbody = document.getElementById('tbl-body');
+  tbody.innerHTML = '';
+
+  // Tier indices for table: 전문가답변상위, 일반답변상위, 일반질문상위
+  const tierIdx = [0, 2, 3]; // TIERS indices
+
+  data.forEach(d => {
+    const tr = document.createElement('tr');
+    const addStr = d.carryover_daily > 0
+      ? `<span class="td-plus">+${Math.round(d.carryover_daily).toLocaleString()}</span>`
+      : '–';
+    const unusedStr = Math.round(d.pool_b_unused_daily).toLocaleString() + ' B';
+    const surplusStr = Math.round(d.monthly_surplus).toLocaleString() + ' B';
+
+    const tierCells = tierIdx.map(ti => {
+      const t = TIERS[ti];
+      const n = (t.r * d.mult_normal).toFixed(1);
+      const b = (t.r * d.mult_basic).toFixed(1);
+      const p = (t.r * d.mult_premium).toFixed(1);
+      return `<td>
+        <span class="tier-normal">${n}</span> /
+        <span class="tier-basic">${b}</span> /
+        <span class="tier-premium">${p}</span>
+      </td>`;
+    }).join('');
+
+    tr.innerHTML = `
+      <td>${d.name_long}</td>
+      <td class="td-grow">${Math.round(d.daily_pool).toLocaleString()}</td>
+      <td>${addStr}</td>
+      <td>${unusedStr}</td>
+      <td>${surplusStr}</td>
+      ${tierCells}
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+// ── Init ───────────────────────────────────────────────────────
+runAndDraw();
+
+</script>
+</body>
+</html>
